@@ -92,8 +92,13 @@ expect 200 "$(call "${json[@]}" --data "$credentials" "$url/api/auth/login")" >/
 body="$(expect 201 "$(call "${json[@]}" --data '{"name":"Smoke test"}' "$url/api/corpora")")"
 corpus="$(jq -r .id <<<"$body")"
 
-printf '# Leave policy\n\nEmployees receive twenty five days of annual leave each year.\n' \
-  >"$work/leave-policy.md"
+# The backend skips sections shorter than 20 words.
+cat >"$work/leave-policy.md" <<'DOC'
+# Leave policy
+
+Employees receive twenty five days of annual leave each year. Unused days may
+be carried into the next year when a line manager approves it in writing.
+DOC
 expect 201 "$(call -F "file=@$work/leave-policy.md" "$url/api/corpora/$corpus/documents")" >/dev/null
 
 body="$(expect 200 "$(call "${json[@]}" \
