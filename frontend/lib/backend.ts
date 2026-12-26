@@ -7,7 +7,10 @@ import { SESSION_COOKIE } from "@/lib/session-cookie";
 // ever talks same-origin to this Next.js server — the backend has no CORS
 // middleware (see backend/src/lexicon/main.py), so a direct browser->backend
 // fetch across ports would be blocked anyway.
-export const BACKEND_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8010";
+// BACKEND_URL is read when the server starts, so one image works in any
+// deployment. NEXT_PUBLIC_API_URL is inlined at build time.
+export const BACKEND_URL =
+  process.env.BACKEND_URL ?? process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8010";
 
 /**
  * Forwards a request to the backend, attaching the caller's session token

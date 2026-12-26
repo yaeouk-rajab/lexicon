@@ -6,6 +6,14 @@ versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- Tag-driven release of the backend and frontend images, with an end-to-end
+  smoke test that also runs in CI.
+
+### Fixed
+- The compose stacks' frontend could not reach the backend: it called
+  `localhost` from inside its own container. It now uses `BACKEND_URL`.
+
 ### Security
 - **Closed a login timing side-channel (username enumeration) and added
   rate limiting to `/register`.** `/login` returned the identical `401

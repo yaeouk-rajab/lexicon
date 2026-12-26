@@ -143,6 +143,22 @@ jobs:
       - name: npm audit
         run: npm audit --omit=dev
 
+  images:
+    name: Images (build and smoke test)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    needs: [backend, frontend]
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build the production backend and frontend images
+        run: |
+          docker build -f backend/docker/Dockerfile.prod -t lexicon-backend:ci backend
+          docker build -f frontend/docker/Dockerfile.prod -t lexicon-frontend:ci frontend
+
+      - name: Smoke-test them together
+        run: .github/scripts/smoke-test.sh lexicon-backend:ci lexicon-frontend:ci
+
   gitleaks:
     name: Secret scanning (gitleaks)
     runs-on: ubuntu-24.04
