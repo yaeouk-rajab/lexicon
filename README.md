@@ -130,6 +130,31 @@ embedding model, distinct host ports 8011/3002/5434/6381/9010-9011) is
 proven to boot and serve real traffic locally — see
 [`docs/project-memory/08-deployment-and-operations.md`](docs/project-memory/08-deployment-and-operations.md).
 
+## Releasing
+
+After CI has passed for a commit on `main`, push a tag `vX.Y.Z` (or
+`vX.Y.Z-rc.1`) on it. The release builds both production images, smoke tests
+them together (`.github/scripts/smoke-test.sh` registers a user, uploads a
+document and gets a cited answer through the frontend), publishes those same
+images to `ghcr.io/<owner>/<repository>-backend` and `-frontend`, and creates a
+GitHub Release with their digests, SBOMs and build provenance. The smoke test
+uses the stub model client, so it does not measure answer quality.
+
+Set `BACKEND_URL` on the frontend and `JWT_SECRET_KEY`, `DATABASE_URL`,
+`DATABASE_ADMIN_URL` and `APP_DB_PASSWORD` on the backend; the built-in
+defaults are for local development only. Python dependencies are not locked, so
+each build takes the newest versions `pyproject.toml` allows.
+
+The steps are in a shared workflow,
+[release-workflows](https://github.com/yaeouk-rajab/release-workflows), pinned
+to a commit in `.github/workflows/release.yml`. It signs the images, so verify
+with it as the signer:
+
+```bash
+gh attestation verify oci://ghcr.io/<owner>/<repository>-backend@<digest> \
+  --repo <owner>/<repository> --signer-repo yaeouk-rajab/release-workflows
+```
+
 ## Documentation
 
 - [`docs/CASE-STUDY.md`](docs/CASE-STUDY.md) — the real engineering story:

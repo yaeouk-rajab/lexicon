@@ -110,7 +110,16 @@ jobs:
         run: python -m tests.security.run_adversarial_evaluation
 
       - name: pip-audit
-        run: pip-audit
+        # CVE-2026-137940 (pillow 13.0.0, via fastembed): a crash in ImageMath
+        # integer division, with no fixed release as of 2026-12-26. The backend
+        # does not process images. The exemption ends on 2027-02-26, after
+        # which the audit fails again.
+        run: |
+          ignore=()
+          if [[ "$(date -u +%F)" < 2027-02-26 ]]; then
+            ignore=(--ignore-vuln CVE-2026-137940)
+          fi
+          pip-audit "${ignore[@]}"
 
   frontend:
     name: Frontend (lint, build, tests)
@@ -142,6 +151,22 @@ jobs:
 
       - name: npm audit
         run: npm audit --omit=dev
+
+  images:
+    name: Images (build and smoke test)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    needs: [backend, frontend]
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build the production backend and frontend images
+        run: |
+          docker build -f backend/docker/Dockerfile.prod -t lexicon-backend:ci backend
+          docker build -f frontend/docker/Dockerfile.prod -t lexicon-frontend:ci frontend
+
+      - name: Smoke-test them together
+        run: .github/scripts/smoke-test.sh lexicon-backend:ci lexicon-frontend:ci
 
   gitleaks:
     name: Secret scanning (gitleaks)
