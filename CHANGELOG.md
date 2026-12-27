@@ -11,6 +11,10 @@ versioning follows [Semantic Versioning](https://semver.org/).
   smoke test that also runs in CI.
 
 ### Fixed
+
+- A document made only of sections under 20 words is now indexed; it used to upload successfully
+  with nothing to search. A document with no body text is refused with `422 empty_document`.
+  Re-upload an affected document to index it.
 - The compose stacks' frontend could not reach the backend: it called
   `localhost` from inside its own container. It now uses `BACKEND_URL`.
 

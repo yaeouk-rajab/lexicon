@@ -21,18 +21,22 @@ class ChunkCandidate:
 
 
 def chunk_markdown(text: str) -> list[ChunkCandidate]:
+    """Splits on headings, dropping sections under the word minimum as noise.
+
+    A document made only of short sections keeps them all, so that it is never
+    accepted and then left with nothing to retrieve.
+    """
     lines = text.splitlines()
     chunks: list[ChunkCandidate] = []
     current_heading = "(intro)"
     current_lines: list[str] = []
-    position = 0
 
     def flush() -> None:
-        nonlocal position
         body = "\n".join(current_lines).strip()
-        if body and len(body.split()) >= _MIN_WORDS:
-            chunks.append(ChunkCandidate(heading=current_heading, content=body, position=position))
-            position += 1
+        if body:
+            chunks.append(
+                ChunkCandidate(heading=current_heading, content=body, position=len(chunks))
+            )
 
     for line in lines:
         match = _HEADING_RE.match(line)
@@ -44,4 +48,9 @@ def chunk_markdown(text: str) -> list[ChunkCandidate]:
             current_lines.append(line)
     flush()
 
-    return chunks
+    substantial = [c for c in chunks if len(c.content.split()) >= _MIN_WORDS]
+    if not substantial:
+        return chunks
+    for index, chunk in enumerate(substantial):
+        chunk.position = index
+    return substantial

@@ -30,3 +30,13 @@ def test_chunk_markdown_splits_on_headings_and_drops_trivial_chunks() -> None:
 def test_chunk_markdown_assigns_sequential_positions() -> None:
     chunks = chunk_markdown(SAMPLE)
     assert [c.position for c in chunks] == list(range(len(chunks)))
+
+
+def test_chunk_markdown_keeps_a_document_made_only_of_short_sections() -> None:
+    chunks = chunk_markdown("# Limits\n\nOne request per second.\n\n## Keys\n\nRotate yearly.\n")
+
+    assert [(c.heading, c.position) for c in chunks] == [("Limits", 0), ("Keys", 1)]
+
+
+def test_chunk_markdown_returns_nothing_when_there_is_no_body_text() -> None:
+    assert chunk_markdown("# Only a heading\n\n## And another\n\n") == []
