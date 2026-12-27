@@ -11,7 +11,12 @@ from lexicon.api.ownership import require_owned_corpus
 from lexicon.api.schemas import DocumentDetailOut, DocumentOut, DocumentUploadOut
 from lexicon.config import get_settings
 from lexicon.db import models
-from lexicon.ingestion.service import UnsupportedDocumentType, ingest_document, remove_document
+from lexicon.ingestion.service import (
+    EmptyDocument,
+    UnsupportedDocumentType,
+    ingest_document,
+    remove_document,
+)
 
 router = APIRouter(prefix="/api/v1/corpora/{corpus_id}/documents", tags=["documents"])
 
@@ -85,6 +90,11 @@ async def upload_document(
                 "message": str(exc),
                 "field": "file",
             },
+        ) from exc
+    except EmptyDocument as exc:
+        raise HTTPException(
+            status_code=422,
+            detail={"code": "empty_document", "message": str(exc), "field": "file"},
         ) from exc
     except UnicodeDecodeError as exc:
         raise HTTPException(

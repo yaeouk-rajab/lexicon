@@ -159,6 +159,7 @@ Standard HTTP status codes with a consistent JSON error body:
 | `404` | Corpus/document/query-log not found (or not visible to the caller) |
 | `413` | Uploaded file exceeds the configured size limit |
 | `415` | Unsupported document type (FR-001 — plain text/Markdown/PDF-text-layer only; explicit rejection, not silent partial ingest) |
+| `422` | Upload has no text to index, only headings or blank lines (`empty_document`). Sections under 20 words are indexed when a document has no longer section |
 | `422` | Well-formed but semantically invalid request (e.g. empty question text) |
 | `429` | Rate limit exceeded (NFR-007 cost-control) |
 | `502` | LLM provider call failed (generation or verification) — the query fails closed per `03-architecture.md`'s Failure handling; the response body distinguishes this from a normal refusal via a distinct error code, since a provider outage is an operational failure, not a "the documents don't answer this" product refusal, and a client should treat the two differently (retry vs. don't retry) |

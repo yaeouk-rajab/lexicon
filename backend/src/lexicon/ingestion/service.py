@@ -35,6 +35,11 @@ class UnsupportedDocumentType(Exception):
         super().__init__(f"Unsupported document type: {filename}")
 
 
+class EmptyDocument(Exception):
+    def __init__(self) -> None:
+        super().__init__("The document has no text to index, only headings or blank lines")
+
+
 @dataclass
 class IngestResult:
     document: models.Document
@@ -63,8 +68,14 @@ def ingest_document(
         .one_or_none()
     )
 
-    if existing is not None and existing.content_hash == content_hash:
+    # A document left with no chunks by an earlier version is indexed again.
+    if existing is not None and existing.content_hash == content_hash and existing.chunks:
         return IngestResult(document=existing, chunk_count=len(existing.chunks), no_op=True)
+
+    # Checked before anything changes, so a rejected upload keeps the old version.
+    candidates = chunk_markdown(text)
+    if not candidates:
+        raise EmptyDocument()
 
     if existing is not None:
         # FR-004: only this document's chunks are touched — a document_id-
@@ -83,7 +94,6 @@ def ingest_document(
         db.add(document)
         db.flush()
 
-    candidates = chunk_markdown(text)
     embeddings = embed_texts([c.content for c in candidates])
     for candidate, embedding in zip(candidates, embeddings, strict=True):
         db.add(
